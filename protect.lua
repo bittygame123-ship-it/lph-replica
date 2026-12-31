@@ -149,9 +149,12 @@ local ${pay}=${dec}("${payload}",${key});
 local ${F}={};
 do local ${p}=1;while ${p}<=#${pay} do local ${n}=string.byte(${pay},${p})*256+string.byte(${pay},${p}+1);${F}[#${F}+1]=string.sub(${pay},${p}+2,${p}+1+${n});${p}=${p}+${n}+2;end;end;
 local ${bad}=function()local ${z}=0;for ${i}=0,${limit} do ${z}=bit32.bxor(${z},${i});end;error(${F}[${failmsg}]);end;
-local ${dbg}=_G.debug;
+local ${env}=_G;
+if type(getfenv)=="function" then local ${eok},${ee}=pcall(getfenv,1);if ${eok} and type(${ee})=="table" then ${env}=${ee};end;end;
+local ${dbg}=${env}.debug;
+if type(${dbg})~="table" or type(${dbg}.info)~="function" then ${dbg}=_G.debug;end;
 if type(${dbg})~="table" or type(${dbg}.info)~="function" then error(${F}[${debugmsg}]);end;
-local ${resolve}=function(${pp})local ${cur}=_G;for ${part} in string.gmatch(${pp},${F}[${splitpat}]) do if type(${cur})~="table" then return nil;end;${cur}=${cur}[${part}];end;return ${cur};end;
+local ${resolve}=function(${pp})local ${cur}=${env};for ${part} in string.gmatch(${pp},${F}[${splitpat}]) do if type(${cur})~="table" then return nil;end;${cur}=${cur}[${part}];end;return ${cur};end;
 for ${i}=1,${nbuiltins} do
 local ${t}=${resolve}(${F}[${path_base}+${i}-1]);
 if type(${t})~="function" then ${bad}();end;
@@ -174,8 +177,6 @@ local ${obs};
 if ${ok} then ${obs}=${F}[${okprefix}]..tostring(${res});else ${obs}=${F}[${errprefix}]..${norm}(${res});end;
 if ${obs}~=${F}[${expect_base}+${i}-1] then ${bad}();end;
 end;
-local ${env}=_G;
-if type(getfenv)=="function" then local ${eok},${ee}=pcall(getfenv,1);if ${eok} and type(${ee})=="table" then ${env}=${ee};end;end;
 for ${i}=1,${nhook} do
 local ${hn}=${F}[${hook_base}+${i}-1];
 if rawget(_G,${hn})~=nil then ${bad}();end;
